@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inclusive Learning Tool — Audio Reader for Visually Impaired Students</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <div>
+      <h1>Inclusive Learning Tool</h1>
+      <p class="subtitle">Accessible PDF, Image OCR &amp; Text-to-Speech Reader</p>
+    </div>
+    <div class="utility-toggles" role="group" aria-label="Display accessibility options">
+      <button type="button" id="contrastToggle" class="btn btn-secondary" aria-pressed="false">
+        High Contrast: Off
+      </button>
+      <button type="button" id="fontDecrease" class="btn btn-secondary" aria-label="Decrease text size">
+        A-
+      </button>
+      <button type="button" id="fontIncrease" class="btn btn-secondary" aria-label="Increase text size">
+        A+
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+      Ready. Upload a PDF, image, or .txt file, or paste text to begin.
+    </div>
+
+    <section class="card" aria-labelledby="inputHeading">
+      <div class="section-header">
+        <h2 id="inputHeading"> Load Study Material</h2>
+        <div class="tabs" role="tablist" aria-label="Input mode">
+          <button type="button" id="tabUpload" class="tab active" role="tab" aria-selected="true" aria-controls="panelUpload">
+            Upload PDF / Image / TXT
+          </button>
+          <button type="button" id="tabPaste" class="tab" role="tab" aria-selected="false" aria-controls="panelPaste">
+            Paste Text
+          </button>
+        </div>
+      </div>
+
+      <div id="panelUpload" role="tabpanel" aria-labelledby="tabUpload">
+        <div class="field ocr-lang-row">
+          <label for="ocrLangSelect">OCR Language (for Images)</label>
+          <select id="ocrLangSelect">
+            <option value="eng">English (eng)</option>
+            <option value="hin">Hindi (hin)</option>
+            <option value="eng+hin">English + Hindi (eng+hin)</option>
+            <option value="spa">Spanish (spa)</option>
+            <option value="fra">French (fra)</option>
+            <option value="deu">German (deu)</option>
+          </select>
+        </div>
+
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drop a PDF, image, or TXT file here or press Enter to choose a file">
+          <p class="drop-title">Drag and drop a PDF, image, or .txt file here</p>
+          <p class="drop-hint">Supports PDFs, PNG/JPG/WEBP images (OCR), and .txt files in multiple languages including Hindi</p>
+          <label for="fileInput" class="btn btn-primary file-label">Choose File</label>
+          <input type="file" id="fileInput" accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,image/*" hidden />
+        </div>
+      </div>
+
+      <div id="panelPaste" role="tabpanel" aria-labelledby="tabPaste" hidden>
+        <label for="pasteTextarea" class="sr-only">Paste or type study text</label>
+        <textarea id="pasteTextarea" rows="6" placeholder="Paste or type lecture notes, articles, or study text here..."></textarea>
+        <div class="actions-row">
+          <button type="button" id="loadPastedBtn" class="btn btn-primary">Load Pasted Text</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="playbackHeading">
+      <h2 id="playbackHeading">Playback &amp; Navigation</h2>
+
+      
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="progressText">Sentence 0 of 0</span>
+          <span id="pageIndicator">Page: -</span>
+        </div>
+        <progress id="readingProgress" max="100" value="0">0%</progress>
+      </div>
+
+      <div class="settings-grid">
+        <div class="field">
+          <label for="voiceSelect">Voice</label>
+          <select id="voiceSelect"></select>
+        </div>
+
+        <div class="field">
+          <label for="rateRange">Speed: <span id="rateValue">1.0x</span></label>
+          <input type="range" id="rateRange" min="0.5" max="2.0" step="0.1" value="1.0" />
+        </div>
+
+        <div class="field">
+          <label for="pitchRange">Pitch: <span id="pitchValue">1.0</span></label>
+          <input type="range" id="pitchRange" min="0.5" max="2.0" step="0.1" value="1.0" />
+        </div>
+
+        <div class="field">
+          <label for="sleepTimerSelect">Sleep Timer</label>
+          <select id="sleepTimerSelect">
+            <option value="0">Off</option>
+            <option value="5">5 minutes</option>
+            <option value="10">10 minutes</option>
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="nav-tools">
+        <div class="inline-form">
+          <label for="pageJumpInput">Jump to Page</label>
+          <input type="number" id="pageJumpInput" min="1" placeholder="Page #" />
+          <button type="button" id="pageJumpBtn" class="btn btn-secondary">Go</button>
+        </div>
+
+        <div class="inline-form">
+          <label for="searchInput">Find Word</label>
+          <input type="search" id="searchInput" placeholder="Enter keyword..." />
+          <button type="button" id="searchNextBtn" class="btn btn-secondary">Find Next</button>
+        </div>
+      </div>
+
+     
+
+      <section class="card" aria-labelledby="readerHeading">
+      <div class="section-header">
+        <div class="controls-grid" role="group" aria-label="Audio playback controls">
+        <button type="button" id="playBtn" class="btn btn-primary">Play</button>
+        <button type="button" id="pauseBtn" class="btn btn-secondary">Pause</button>
+        <button type="button" id="stopBtn" class="btn btn-secondary">Stop</button>
+        <button type="button" id="prevBtn" class="btn btn-secondary">Previous Sentence</button>
+        <button type="button" id="nextBtn" class="btn btn-secondary">Next Sentence</button>
+        <button type="button" id="voiceCmdBtn" class="btn btn-secondary" aria-pressed="false">
+          Voice Commands: Off
+        </button>
+        <button type="button" id="summarizeBtn" class="btn btn-secondary">Summarize Document</button>
+      </div>
+
+        <h2 id="readerHeading"> Extracted Content (Click any sentence to read from there)</h2>
+        <span id="docTitleLabel" class="doc-title">No document loaded</span>
+      </div>
+      <div id="sentencesContainer" class="sentences-box" tabindex="0" aria-label="Document text by sentence">
+        <p class="placeholder">Loaded text will appear here sentence by sentence.</p>
+      </div>
+
+       <p class="shortcut-help">
+        <strong>Keyboard Shortcuts:</strong>
+        <code>Space</code> Play/Pause &bull;
+        <code>S</code> Stop &bull;
+        <code>Left/Right</code> Prev/Next Sentence &bull;
+        <code>[</code> / <code>]</code> Slower/Faster &bull;
+        <strong>Voice Commands:</strong> "play", "pause", "stop", "next", "back", "repeat", "summarize", "next page", "faster", "slower"
+      </p>
+    </section>
+    
+    </section>
+
+    <section class="card" aria-labelledby="summaryHeading">
+      <div class="section-header">
+        <h2 id="summaryHeading">Summary</h2>
+        <button type="button" id="readSummaryBtn" class="btn btn-secondary">Read Summary Aloud</button>
+      </div>
+      <p id="summaryOutput" class="placeholder" aria-live="polite">
+        Click "Summarize Document" to generate a study summary.
+      </p>
+    </section>
+
+    
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
